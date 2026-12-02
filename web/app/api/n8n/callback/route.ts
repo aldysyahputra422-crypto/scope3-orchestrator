@@ -1,5 +1,6 @@
 import { internalSah, tolak } from "@/lib/auth";
 import type { Ekstraksi, HasilAudit } from "@/lib/engine";
+import { db } from "@/lib/db";
 import { catat, klaimN8n, simpanAksi, simpanHasil } from "@/lib/pipeline/store";
 
 type Body = {
@@ -14,7 +15,8 @@ export async function POST(req: Request) {
   if (!internalSah(req)) return tolak();
   const b = (await req.json()) as Body;
   if (!(await klaimN8n(b.submissionId))) return Response.json({ error: "Kiriman sudah diproses jalur lain" }, { status: 409 });
-  await simpanHasil(b.submissionId, "n8n", b.hasil, b.ekstraksi, b.benchmark);
+  // Tindakan disimpan sebelum status akhir agar percobaan ulang n8n masih diterima bila langkah ini gagal.
+  await db()`delete from actions where submission_id = ${b.submissionId}`;
   if (b.aksi) {
     await simpanAksi({
       submissionId: b.submissionId,
@@ -26,6 +28,7 @@ export async function POST(req: Request) {
       emailTerkirim: !!b.aksi.emailTerkirim,
     });
   }
+  await simpanHasil(b.submissionId, "n8n", b.hasil, b.ekstraksi, b.benchmark);
   await catat(b.submissionId, "Hasil audit tersimpan di Command Center", b.hasil.status === "flagged" ? "Status: perlu revisi" : `Grade ${b.hasil.grade}`);
   return Response.json({ ok: true });
 }
