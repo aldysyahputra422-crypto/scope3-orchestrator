@@ -166,7 +166,8 @@ export function ekstrakDariTeks(jenis: JenisDokumen, teks: string): Ekstraksi[Je
     if (m) periode = `${m[2]}-${BULAN[m[1]]}`;
   }
   if (jenis === "pln") {
-    const kwh = angka(/pemakaian[^0-9]{0,30}([\d.,]+)\s*kwh/i);
+    // Baris total didahulukan agar rincian per tarif (LWBP/WBP) tidak terbaca sebagai total.
+    const kwh = angka(/(?:total|jumlah)\s+pemakaian[^0-9]{0,30}([\d.,]+)\s*kwh/i) ?? angka(/pemakaian[^0-9]{0,30}([\d.,]+)\s*kwh/i);
     const pelanggan = t.match(/nama pelanggan\s*:?\s*(.+?)\s+(?:id pelanggan|tarif|alamat|periode)/i)?.[1] ?? null;
     return { kwh, periode, pelanggan, keyakinan: kwh != null ? 0.9 : 0.2 };
   }
