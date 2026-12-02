@@ -1,7 +1,7 @@
 import { bodyGemini, ekstrakDariTeks, normalkan, teksGemini, type JenisDokumen } from "../engine/ai";
 import type { Ekstraksi } from "../engine";
 
-export const MODEL_GEMINI = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+export const MODEL_GEMINI = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 export async function panggilGemini(body: unknown): Promise<unknown> {
   const res = await fetch(

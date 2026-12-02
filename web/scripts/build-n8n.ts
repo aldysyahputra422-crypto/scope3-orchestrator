@@ -41,7 +41,7 @@ const AKHIR = "Susun Hasil Akhir";
 const SIMPAN = "Simpan ke Command Center";
 
 const RAHASIA = { name: "x-callback-secret", value: "={{ $env.N8N_CALLBACK_SECRET }}" };
-const GEMINI_URL = "=https://generativelanguage.googleapis.com/v1beta/models/{{ $env.GEMINI_MODEL || 'gemini-2.5-flash-lite' }}:generateContent";
+const GEMINI_URL = "=https://generativelanguage.googleapis.com/v1beta/models/{{ $env.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}:generateContent";
 const SMTP = { smtp: { id: "scope3smtp0000001", name: "SMTP Pemasok" } };
 const DARI = "ESG Procurement <esg@nusantara-cg.example>";
 

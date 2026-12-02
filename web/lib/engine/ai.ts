@@ -20,6 +20,7 @@ export function promptVision(jenis: JenisDokumen): string {
     "Ekstrak angka persis seperti tertulis. Angka Indonesia memakai titik sebagai pemisah ribuan dan koma sebagai desimal; kembalikan sebagai number biasa.",
     "Jangan menebak: isi null bila angka tidak terlihat.",
     "keyakinan adalah 0 sampai 1: seberapa jelas dokumen terbaca dan seberapa yakin dokumen ini asli dan sesuai jenisnya. Beri di bawah 0,6 bila buram, terpotong, bukan jenis dokumen yang diminta, atau tampak diubah.",
+    "Label atau cap \"dokumen sintetis\" atau \"demo\" bukan tanda manipulasi dan tidak boleh menurunkan keyakinan.",
     `Balas hanya JSON dengan bentuk: ${SKEMA[jenis]}`,
   ].join("\n");
 }
