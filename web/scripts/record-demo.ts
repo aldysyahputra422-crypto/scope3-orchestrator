@@ -89,7 +89,14 @@ async function main() {
 
   await page.goto(`${N8N}/workflow/scope3orchestrat/executions`);
   await page.waitForLoadState("networkidle").catch(() => {});
-  await jeda(2500);
+  // Tutup saran bawaan n8n, lalu perbesar kanvas agar nama node terbaca.
+  await page.getByText("Ignore for all workflows").first().click({ timeout: 4000 }).catch(() => {});
+  await page.getByRole("button", { name: "Ignore for all workflows" }).click({ timeout: 4000 }).catch(() => {});
+  for (let k = 0; k < 3; k++) {
+    await page.locator('[data-test-id="zoom-in-button"]').click({ timeout: 3000 }).catch(() => {});
+    await jeda(400);
+  }
+  await jeda(1500);
   await teks(page, "Eksekusi langsung di n8n: AI Vision, pemeriksaan anti-greenwashing, carbon engine, lalu cabang tindakan.", 6000);
 
   await kirim(page, 1);
