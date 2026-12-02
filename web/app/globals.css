@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-aksen: #e8590c;
+  --color-aksen-muda: #ffb38a;
+  --color-aksen-pucat: #ffe8cc;
+  --color-tinta: #161616;
+  --color-kanvas: #dcdadb;
+  --color-panel: #ececed;
+  --color-kartu: #f6f6f7;
+  --color-sel: #dcdcde;
+}
+
+body {
+  background: var(--color-kanvas);
+  color: var(--color-tinta);
+}
+
+.kartu-hero {
+  background:
+    radial-gradient(120% 90% at 85% 0%, #ff9a3c 0%, #e8590c 38%, rgba(232, 89, 12, 0) 70%),
+    linear-gradient(160deg, #2a1206 0%, #161616 60%);
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}

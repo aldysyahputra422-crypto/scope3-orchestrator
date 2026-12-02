@@ -1,0 +1,172 @@
+{
+  "id": "scope3errorhandl",
+  "name": "ESG Scope 3 - Penangan Galat",
+  "active": false,
+  "nodes": [
+    {
+      "id": "scope3erro-01",
+      "name": "Catatan 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        60
+      ],
+      "parameters": {
+        "width": 1300,
+        "height": 400,
+        "content": "## Penangan galat\nSetiap eksekusi yang gagal dicatat ke Command Center dan kirimannya langsung diambil alih engine cadangan di server aplikasi, sehingga pemasok tetap menerima hasil. Manajer pengadaan diberi tahu.",
+        "color": 3
+      }
+    },
+    {
+      "id": "scope3erro-02",
+      "name": "Saat Workflow Gagal",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "scope3erro-03",
+      "name": "Ringkas Galat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const g = $input.first().json;\nreturn [{ json: {\n  executionId: String(g.execution?.id ?? ''), workflow: g.workflow?.name ?? '',\n  node: g.execution?.lastNodeExecuted ?? '', pesan: String(g.execution?.error?.message ?? 'galat tidak dikenal').slice(0, 300),\n} }];\n"
+      }
+    },
+    {
+      "id": "scope3erro-04",
+      "name": "Lapor ke Portal + Picu Jalur Cadangan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_URL_INTERNAL || 'http://host.docker.internal:3000' }}/api/internal/pipeline-error",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-callback-secret",
+              "value": "={{ $env.N8N_CALLBACK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ executionId: $json.executionId, node: $json.node, pesan: $json.pesan }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "scope3erro-05",
+      "name": "Susun Pemberitahuan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const g = $('Ringkas Galat').first().json;\nconst r = $input.first().json;\nreturn [{ json: {\n  subjek: '[Galat otomasi] ' + g.workflow + ' gagal di \"' + g.node + '\"',\n  isi: 'Eksekusi #' + g.executionId + ' gagal.\\nNode: ' + g.node + '\\nPesan: ' + g.pesan + '\\n\\n' + (r.diambilAlih ? 'Kiriman ' + r.kiriman + ' diambil alih jalur cadangan di server aplikasi.' : 'Tidak ada kiriman yang perlu diambil alih.'),\n} }];\n"
+      }
+    },
+    {
+      "id": "scope3erro-06",
+      "name": "Beri Tahu Manajer Pengadaan",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        240
+      ],
+      "parameters": {
+        "fromEmail": "ESG Procurement <esg@nusantara-cg.example>",
+        "toEmail": "={{ $env.PROCUREMENT_MANAGER_EMAIL || 'manajer.pengadaan@nusantara-cg.example' }}",
+        "subject": "={{ $json.subjek }}",
+        "emailFormat": "text",
+        "text": "={{ $json.isi }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "scope3smtp0000001",
+          "name": "SMTP Pemasok"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Saat Workflow Gagal": {
+      "main": [
+        [
+          {
+            "node": "Ringkas Galat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ringkas Galat": {
+      "main": [
+        [
+          {
+            "node": "Lapor ke Portal + Picu Jalur Cadangan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lapor ke Portal + Picu Jalur Cadangan": {
+      "main": [
+        [
+          {
+            "node": "Susun Pemberitahuan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun Pemberitahuan": {
+      "main": [
+        [
+          {
+            "node": "Beri Tahu Manajer Pengadaan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {}
+}

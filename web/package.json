@@ -1,0 +1,43 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build --turbopack",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
+    "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "demo:docs": "tsx scripts/make-demo-docs.ts",
+    "n8n:build": "tsx scripts/build-n8n.ts",
+    "demo:record": "tsx --env-file=.env.local scripts/record-demo.ts"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "nodemailer": "^10.6.3",
+    "pdf-lib": "^1.17.1",
+    "postgres": "^4.2.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
+    "playwright": "^1.65.2",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
