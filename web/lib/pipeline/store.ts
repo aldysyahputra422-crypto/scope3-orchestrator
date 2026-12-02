@@ -15,6 +15,13 @@ export async function catat(submissionId: string, langkah: string, detail = "") 
   await db()`insert into pipeline_events (submission_id, langkah, detail) values (${submissionId}, ${langkah}, ${detail})`;
 }
 
+/** n8n mengklaim kiriman sebelum menulis; gagal bila jalur cadangan sudah mengambil alih. */
+export async function klaimN8n(submissionId: string): Promise<boolean> {
+  const r = await db()`update submissions set jalur = 'n8n'
+    where id = ${submissionId} and status = 'processing' and (jalur is null or jalur = 'n8n') returning id`;
+  return r.length > 0;
+}
+
 export async function riwayatIntensitas(vendorId: string, kecualiId: string): Promise<number[]> {
   const r = await db()<{ intensitas: string }[]>`
     select a.intensitas from submissions s join audit_results a on a.submission_id = s.id

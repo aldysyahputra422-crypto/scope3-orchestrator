@@ -1,6 +1,6 @@
 import { internalSah, tolak } from "@/lib/auth";
 import type { Ekstraksi, HasilAudit } from "@/lib/engine";
-import { catat, simpanAksi, simpanHasil } from "@/lib/pipeline/store";
+import { catat, klaimN8n, simpanAksi, simpanHasil } from "@/lib/pipeline/store";
 
 type Body = {
   submissionId: string;
@@ -13,6 +13,7 @@ type Body = {
 export async function POST(req: Request) {
   if (!internalSah(req)) return tolak();
   const b = (await req.json()) as Body;
+  if (!(await klaimN8n(b.submissionId))) return Response.json({ error: "Kiriman sudah diproses jalur lain" }, { status: 409 });
   await simpanHasil(b.submissionId, "n8n", b.hasil, b.ekstraksi, b.benchmark);
   if (b.aksi) {
     await simpanAksi({
