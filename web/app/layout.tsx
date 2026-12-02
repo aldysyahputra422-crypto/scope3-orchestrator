@@ -16,9 +16,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="id">
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
-        <Nav />
-        <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
-        <footer className="no-print mx-auto max-w-6xl px-5 pb-10 text-xs text-slate-500">{PEMBELI.catatan}</footer>
+        <div className="mx-auto my-6 max-w-7xl rounded-[2rem] bg-panel p-6 shadow-sm md:p-8 print:m-0 print:rounded-none print:bg-white print:p-0 print:shadow-none">
+          <Nav />
+          <main>{children}</main>
+          <footer className="no-print pt-8 text-xs text-neutral-500">{PEMBELI.catatan}</footer>
+        </div>
       </body>
     </html>
   );

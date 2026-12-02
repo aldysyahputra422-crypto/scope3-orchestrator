@@ -66,15 +66,15 @@ export default function FormKiriman({ token, periodeAwal, tonaseAwal }: { token:
         <ol className="mt-4 space-y-2 text-sm" data-testid="timeline">
           {(st?.events ?? []).map((ev, i) => (
             <li key={i} className="flex gap-3">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-600" />
-              <span><span className="font-medium">{ev.langkah}</span>{ev.detail && <span className="text-slate-600"> · {ev.detail}</span>}</span>
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-aksen" />
+              <span><span className="font-medium">{ev.langkah}</span>{ev.detail && <span className="text-neutral-600"> · {ev.detail}</span>}</span>
             </li>
           ))}
-          {!selesai && <li className="text-slate-500">Memproses…</li>}
+          {!selesai && <li className="text-neutral-500">Memproses…</li>}
         </ol>
 
         {st?.hasil && (
-          <div className="mt-5 border-t border-slate-100 pt-4" data-testid="hasil">
+          <div className="mt-5 border-t border-neutral-100 pt-4" data-testid="hasil">
             {st.status === "flagged" ? (
               <>
                 <h3 className="font-semibold text-rose-700">Kiriman perlu direvisi</h3>
@@ -85,7 +85,7 @@ export default function FormKiriman({ token, periodeAwal, tonaseAwal }: { token:
             ) : (
               <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
                 {[["Intensitas", `${fmt(st.hasil.intensitas, 3)} t CO2e/ton`], ["Scope 1", `${fmt(st.hasil.scope1)} t`], ["Scope 2", `${fmt(st.hasil.scope2)} t`], ["Transportasi hulu", `${fmt(st.hasil.scope3_transport)} t`]].map(([k, v]) => (
-                  <div key={k}><div className="text-slate-500">{k}</div><div className="font-semibold">{v}</div></div>
+                  <div key={k}><div className="text-neutral-500">{k}</div><div className="font-semibold">{v}</div></div>
                 ))}
               </div>
             )}
@@ -93,19 +93,19 @@ export default function FormKiriman({ token, periodeAwal, tonaseAwal }: { token:
         )}
 
         {st?.aksi && (
-          <div className="mt-5 rounded border border-slate-200 bg-slate-50 p-4 text-sm" data-testid="aksi">
+          <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm" data-testid="aksi">
             <div className="font-semibold">{st.aksi.subjek}</div>
             {st.aksi.nomor_seri && (
-              <a className="mt-2 inline-block rounded bg-emerald-700 px-3 py-1.5 font-medium text-white" href={`/api/certificates/${st.aksi.nomor_seri}`} target="_blank">
+              <a className="mt-2 inline-block rounded-xl bg-aksen px-3 py-1.5 font-medium text-white" href={`/api/certificates/${st.aksi.nomor_seri}`} target="_blank">
                 Unduh sertifikat {st.aksi.nomor_seri}
               </a>
             )}
-            <pre className="mt-3 max-h-72 overflow-auto font-sans whitespace-pre-wrap text-slate-700">{st.aksi.isi}</pre>
+            <pre className="mt-3 max-h-72 overflow-auto font-sans whitespace-pre-wrap text-neutral-700">{st.aksi.isi}</pre>
           </div>
         )}
 
         {selesai && (
-          <button onClick={() => { setId(null); setSt(null); }} className="mt-5 rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
+          <button onClick={() => { setId(null); setSt(null); }} className="mt-5 rounded-xl border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50">
             Kirim data lain
           </button>
         )}
@@ -121,22 +121,22 @@ export default function FormKiriman({ token, periodeAwal, tonaseAwal }: { token:
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
             <span className="font-medium">Periode</span>
-            <input type="month" name="periode" defaultValue={periodeAwal} required className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+            <input type="month" name="periode" defaultValue={periodeAwal} required className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2" />
           </label>
           <label className="block">
             <span className="font-medium">Produksi bulan ini (ton)</span>
-            <input type="number" name="tonase" min="0.01" step="0.01" defaultValue={tonaseAwal ?? undefined} required className="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+            <input type="number" name="tonase" min="0.01" step="0.01" defaultValue={tonaseAwal ?? undefined} required className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2" />
           </label>
         </div>
         {DOKUMEN.map(([n, l]) => (
           <label key={n} className="block">
             <span className="font-medium">{l}</span>
-            <input type="file" name={n} accept="application/pdf,image/png,image/jpeg,image/webp" required className="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 file:mr-3 file:rounded file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-emerald-800" />
+            <input type="file" name={n} accept="application/pdf,image/png,image/jpeg,image/webp" required className="mt-1 block w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 file:mr-3 file:rounded-xl file:border-0 file:bg-tinta file:px-3 file:py-1 file:text-white" />
           </label>
         ))}
-        <p className="text-slate-500">PDF, PNG, JPG, atau WebP. Maksimal 1,3 MB per dokumen.</p>
-        {galat && <p role="alert" className="rounded bg-rose-50 px-3 py-2 text-rose-700">{galat}</p>}
-        <button disabled={kirim} className="rounded bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-60">
+        <p className="text-neutral-500">PDF, PNG, JPG, atau WebP. Maksimal 1,3 MB per dokumen.</p>
+        {galat && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-rose-700">{galat}</p>}
+        <button disabled={kirim} className="rounded-xl bg-aksen px-4 py-2 font-medium text-white hover:bg-aksen disabled:opacity-60">
           {kirim ? "Mengirim…" : "Kirim untuk diaudit"}
         </button>
       </form>
