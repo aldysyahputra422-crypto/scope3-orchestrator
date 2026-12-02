@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     try {
       const res = await fetch(url, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-callback-secret": process.env.N8N_CALLBACK_SECRET ?? "" },
         body: JSON.stringify(await payloadN8n(sub.id)),
         signal: AbortSignal.timeout(4000),
       });

@@ -61,7 +61,10 @@ const post = (name: string, x: number, y: number, url: string, body: string, hea
 node(WEBHOOK, "webhook", 2, 0, 300, { httpMethod: "POST", path: "scope3-intake", responseMode: "onReceived", options: {} }, { webhookId: "scope3-intake" });
 
 code(PECAH, 220, 300, `
-const b = $input.first().json.body;
+const masuk = $input.first().json;
+const b = masuk.body;
+// Hanya portal yang boleh memicu workflow: tanpa ini, URL dokumen milik pihak lain akan menerima rahasia callback.
+if (!$env.N8N_CALLBACK_SECRET || masuk.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) throw new Error('Kiriman tanpa rahasia portal ditolak');
 return b.dokumen.map((d) => ({ json: { jenis: d.jenis, mime: d.mime, url: d.url, submissionId: b.submissionId } }));`);
 
 node(UNDUH, "httpRequest", 4.2, 440, 300, {

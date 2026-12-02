@@ -30,7 +30,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "const b = $input.first().json.body;\nreturn b.dokumen.map((d) => ({ json: { jenis: d.jenis, mime: d.mime, url: d.url, submissionId: b.submissionId } }));\n"
+        "jsCode": "const masuk = $input.first().json;\nconst b = masuk.body;\n// Hanya portal yang boleh memicu workflow: tanpa ini, URL dokumen milik pihak lain akan menerima rahasia callback.\nif (!$env.N8N_CALLBACK_SECRET || masuk.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) throw new Error('Kiriman tanpa rahasia portal ditolak');\nreturn b.dokumen.map((d) => ({ json: { jenis: d.jenis, mime: d.mime, url: d.url, submissionId: b.submissionId } }));\n"
       }
     },
     {
