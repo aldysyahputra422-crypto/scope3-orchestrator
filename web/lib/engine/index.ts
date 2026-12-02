@@ -16,6 +16,8 @@ export type InputAudit = {
   ekstraksi: Ekstraksi;
   /** Intensitas (t CO2e/ton) dari kiriman terdahulu yang lolos audit. */
   riwayatIntensitas?: number[];
+  /** Temuan dari luar engine: periksa silang lapisan teks PDF dan penilaian forensik AI. */
+  temuanTambahan?: Anomali[];
 };
 
 export type Anomali = {
@@ -185,7 +187,7 @@ export function jalankanAudit(input: InputAudit): HasilAudit {
   const scope3Kategori1 = (scope1 + scope2) * pangsaPembeli;
 
   const lengkap = e.pln.kwh != null && adaProduksi;
-  const anomali = periksaAnomali(input, lengkap ? intensitas : null);
+  const anomali = [...periksaAnomali(input, lengkap ? intensitas : null), ...(input.temuanTambahan ?? [])];
   const flagged = anomali.some((a) => a.tingkat === "tinggi");
   const grade = flagged ? null : tentukanGrade(vendor.kategori, intensitas);
 

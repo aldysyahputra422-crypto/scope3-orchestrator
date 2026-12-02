@@ -1,13 +1,13 @@
 import { db } from "../db";
 import { jalankanAudit, type Ekstraksi, type HasilAudit } from "../engine";
 import {
-  pesanPlaybook, pesanRevisi, pesanSertifikat, playbookCadangan, promptPlaybook, teksGemini,
+  ekstrakDariTeks, periksaSilang, pesanPlaybook, pesanRevisi, pesanSertifikat, playbookCadangan, promptPlaybook, teksGemini,
   type JenisDokumen, type KonteksPesan,
 } from "../engine/ai";
 import { appUrl } from "../site";
 import { ambilBenchmark } from "./benchmark";
 import { buatSertifikat } from "./certificate";
-import { ekstrakDokumen, panggilGemini } from "./extract";
+import { ekstrakDokumen, panggilGemini, teksPdf } from "./extract";
 import { kirimEmail } from "./mail";
 import { catat, nomorSeriBaru, riwayatIntensitas, simpanAksi, simpanHasil, type Vendor } from "./store";
 
@@ -65,9 +65,11 @@ export async function jalurCadangan(submissionId: string) {
       manifes: { tonase: null, jarakKm: null, periode: null, keyakinan: 0 },
     };
     const ekstraksi: Ekstraksi = { ...kosong };
+    const lapisanTeks: Partial<Ekstraksi> = {};
     for (const d of docs) {
       const { hasil, mesin } = await ekstrakDokumen(d.jenis, d.data, d.mime);
       (ekstraksi as Record<string, unknown>)[d.jenis] = hasil;
+      if (mesin === "gemini") (lapisanTeks as Record<string, unknown>)[d.jenis] = ekstrakDariTeks(d.jenis, await teksPdf(d.data, d.mime));
       await catat(submissionId, `Ekstraksi ${d.jenis.toUpperCase()}`, `${mesin === "gemini" ? "AI Vision" : "Ekstraktor teks"}; keyakinan ${Math.round(hasil.keyakinan * 100)}%`);
     }
     const benchmark = await ambilBenchmark();
@@ -77,6 +79,7 @@ export async function jalurCadangan(submissionId: string) {
       tonaseProduksi: Number(sub.tonase_produksi),
       ekstraksi,
       riwayatIntensitas: await riwayatIntensitas(vendor.id, sub.periode),
+      temuanTambahan: periksaSilang(ekstraksi, lapisanTeks),
     });
     await catat(submissionId, "Carbon engine selesai", hasil.status === "flagged" ? `${hasil.anomali.length} anomali` : `Grade ${hasil.grade}`);
     await simpanHasil(submissionId, "fallback", hasil, ekstraksi, benchmark);

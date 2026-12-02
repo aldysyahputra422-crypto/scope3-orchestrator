@@ -59,3 +59,15 @@ cd web && pnpm test
 - Faktor BBM hanya menghitung CO2. Faktor truk memakai angka Pemerintah Inggris 2024 karena belum ada faktor ton.km resmi Indonesia.
 - "Jam admin dihemat" memakai asumsi 45 menit per kiriman.
 - Titik akhir Command Center dan laporan terbuka tanpa login karena ini demo.
+
+## Workflow n8n
+
+Tiga workflow dibuat oleh `web/scripts/build-n8n.ts` dan dimuat dengan `scripts/n8n-reload.sh`:
+
+| Berkas | Isi |
+|---|---|
+| `n8n/esg_scope3_orchestrator.json` | Gerbang validasi, AI Vision dengan baca ulang saat keyakinan rendah, periksa silang dengan lapisan teks PDF, forensik AI, data karbon global, carbon engine, tindakan pengadaan, eskalasi tinjauan manual, simpan ke Command Center. |
+| `n8n/esg_scope3_reminders.json` | Setiap hari kerja 09.00 WIB: pengingat ke pemasok yang belum mengirim dan rekap ke manajer pengadaan. |
+| `n8n/esg_scope3_error_handler.json` | Eksekusi gagal dicatat ke Command Center dan kirimannya langsung diambil alih jalur cadangan. |
+
+Penilaian forensik AI tidak menggugurkan kiriman sendirian; ia hanya mengirim kiriman ke tinjauan manual. Jalur cadangan menjalankan periksa silang yang sama tetapi tanpa forensik AI.

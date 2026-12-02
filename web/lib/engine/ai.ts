@@ -1,4 +1,4 @@
-import type { Ekstraksi, HasilAudit } from "./index";
+import type { Anomali, Ekstraksi, HasilAudit } from "./index";
 
 export type JenisDokumen = "pln" | "bbm" | "manifes";
 
@@ -25,9 +25,12 @@ export function promptVision(jenis: JenisDokumen): string {
   ].join("\n");
 }
 
-export function bodyGemini(jenis: JenisDokumen, mime: string, base64: string) {
+const BACA_ULANG = "Bacaan pertama dokumen ini kurang yakin. Baca ulang angka demi angka, perhatikan satuan, lalu nilai keyakinan sekali lagi.";
+
+export function bodyGemini(jenis: JenisDokumen, mime: string, base64: string, bacaUlang = false) {
+  const teks = bacaUlang ? `${promptVision(jenis)}\n${BACA_ULANG}` : promptVision(jenis);
   return {
-    contents: [{ parts: [{ text: promptVision(jenis) }, { inline_data: { mime_type: mime, data: base64 } }] }],
+    contents: [{ parts: [{ text: teks }, { inline_data: { mime_type: mime, data: base64 } }] }],
     generationConfig: { responseMimeType: "application/json", temperature: 0 },
   };
 }
@@ -75,6 +78,74 @@ export function normalkan(jenis: JenisDokumen, mentah: unknown): Ekstraksi[Jenis
     return { literSolar: num(o.literSolar), literBensin: num(o.literBensin), periode: per(o.periode), keyakinan: key(o.keyakinan) };
   }
   return { tonase: num(o.tonase), jarakKm: num(o.jarakKm), periode: per(o.periode), keyakinan: key(o.keyakinan) };
+}
+
+const ANGKA: Record<JenisDokumen, [string, string][]> = {
+  pln: [["kwh", "kWh"]],
+  bbm: [["literSolar", "liter solar"], ["literBensin", "liter bensin"]],
+  manifes: [["tonase", "ton"], ["jarakKm", "km"]],
+};
+
+/**
+ * Membandingkan angka yang dibaca AI dari tampilan dokumen dengan lapisan teks PDF.
+ * Selisih di atas 2% berarti tampilan dan isi berkas tidak sama: tanda dokumen disunting.
+ */
+export function periksaSilang(ai: Ekstraksi, teks: Partial<Ekstraksi>): Anomali[] {
+  const out: Anomali[] = [];
+  for (const jenis of Object.keys(ANGKA) as JenisDokumen[]) {
+    const a = ai[jenis] as Record<string, unknown>;
+    const t = teks[jenis] as Record<string, unknown> | undefined;
+    if (!t) continue;
+    for (const [kunci, satuan] of ANGKA[jenis]) {
+      const x = a[kunci];
+      const y = t[kunci];
+      if (typeof x !== "number" || typeof y !== "number") continue;
+      if (Math.abs(x - y) > 0.02 * Math.max(Math.abs(x), Math.abs(y))) {
+        out.push({
+          kode: `ANGKA_TIDAK_KONSISTEN_${jenis.toUpperCase()}`,
+          tingkat: "tinggi",
+          pesan: `Angka pada tampilan ${LABEL_DOKUMEN[jenis]} (${x.toLocaleString("id-ID")} ${satuan}) berbeda dari lapisan teks berkas (${y.toLocaleString("id-ID")} ${satuan}); dokumen diduga disunting.`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+export function bodyForensik(dokumen: { jenis: JenisDokumen; mime: string; base64: string }[]) {
+  const teks = [
+    "Anda auditor forensik dokumen ESG. Tiga bukti terlampir berasal dari satu pemasok untuk satu periode: " + dokumen.map((d) => LABEL_DOKUMEN[d.jenis]).join(", ") + ".",
+    "Cari tanda manipulasi: angka ditimpa atau ditempel, font atau perataan tidak seragam pada angka kunci, total tidak sama dengan rincian, tanggal atau nama yang saling bertentangan antar dokumen.",
+    "Label \"dokumen sintetis\" atau \"demo\" bukan tanda manipulasi. Jangan menebak: bila tidak ada tanda yang jelas, risiko rendah dan tanda kosong.",
+    'Balas hanya JSON: {"risiko": "rendah" | "sedang" | "tinggi", "tanda": string[]}',
+  ].join("\n");
+  return {
+    contents: [{ parts: [{ text: teks }, ...dokumen.map((d) => ({ inline_data: { mime_type: d.mime, data: d.base64 } }))] }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0 },
+  };
+}
+
+/** Penilaian AI tidak menggugurkan kiriman sendirian: tingkat "sedang" mengirimnya ke tinjauan manual. */
+export function temuanForensik(resp: unknown): { risiko: string; anomali: Anomali[] } {
+  let o: { risiko?: unknown; tanda?: unknown } = {};
+  try {
+    o = JSON.parse(teksGemini(resp).replace(/^```(?:json)?|```$/g, "").trim());
+  } catch {}
+  const risiko = typeof o.risiko === "string" ? o.risiko : "tidak dinilai";
+  const tanda = Array.isArray(o.tanda) ? o.tanda.filter((t): t is string => typeof t === "string").slice(0, 3) : [];
+  if (risiko !== "tinggi" || !tanda.length) return { risiko, anomali: [] };
+  return { risiko, anomali: [{ kode: "INDIKASI_MANIPULASI_AI", tingkat: "sedang", pesan: `Forensik AI menilai risiko manipulasi tinggi: ${tanda.join("; ")}` }] };
+}
+
+/** Kiriman yang butuh keputusan manusia, bukan hanya balasan otomatis ke pemasok. */
+export function alasanEskalasi(hasil: HasilAudit): string[] {
+  const out: string[] = [];
+  const kode = hasil.anomali.map((a) => a.kode);
+  if (kode.some((k) => k.startsWith("ANGKA_TIDAK_KONSISTEN"))) out.push("Angka pada tampilan dokumen berbeda dari lapisan teks berkas.");
+  if (kode.includes("INDIKASI_MANIPULASI_AI")) out.push("Forensik AI menilai risiko manipulasi dokumen tinggi.");
+  if (hasil.anomali.filter((a) => a.tingkat === "tinggi").length >= 3) out.push("Tiga atau lebih anomali tingkat tinggi dalam satu kiriman.");
+  if (hasil.grade === "C") out.push("Grade C: intensitas emisi di atas ambang kategori, perlu rencana perbaikan sebelum tender berikutnya.");
+  return out;
 }
 
 const BULAN: Record<string, string> = {
@@ -207,6 +278,47 @@ Digital Green Vendor Certificate telah diterbitkan.
 Nomor seri audit: ${nomorSeri}
 Bonus skor tender: +${k.hasil.bonusTender} poin pada periode pengadaan berikutnya
 Unduh sertifikat: ${tautanPdf}
+
+Hormat kami,
+ESG & Strategic Procurement`,
+  };
+}
+
+export function pesanEskalasi(k: KonteksPesan, alasan: string[]): { subjek: string; isi: string } {
+  const h = k.hasil;
+  const status = h.status === "flagged" ? "Perlu revisi (ditahan dari perhitungan Scope 3)" : `Grade ${h.grade}`;
+  const temuan = h.anomali.length ? h.anomali.map((a, i) => `${i + 1}. [${a.tingkat}] ${a.pesan}`).join("\n") : "Tidak ada anomali.";
+  return {
+    subjek: `[Tinjauan manual] ${k.vendor.nama} - ${k.periode}`,
+    isi: `Yth. Manajer Pengadaan,
+
+Kiriman ${k.vendor.nama} (${k.vendor.kode}) periode ${k.periode} masuk antrean tinjauan manual.
+
+Status otomatis: ${status}
+Intensitas: ${f(h.intensitas, 3)} t CO2e per ton produk
+Scope 3 pembeli: ${f(h.totalScope3Pembeli)} t CO2e
+
+Alasan eskalasi:
+${alasan.map((a) => `- ${a}`).join("\n")}
+
+Temuan pemeriksaan:
+${temuan}
+
+Pemasok sudah menerima balasan otomatis. Keputusan tender atau audit lapangan tetap di tangan tim pengadaan.
+
+ESG Scope 3 Orchestrator`,
+  };
+}
+
+export function pesanPengingat(v: { nama: string; kode: string }, periode: string, tautanPortal: string): { subjek: string; isi: string } {
+  return {
+    subjek: `[Pengingat] Data emisi ${periode} belum kami terima - ${v.nama}`,
+    isi: `Yth. Tim ${v.nama} (${v.kode}),
+
+Kami belum menerima data emisi periode ${periode}. Mohon unggah tagihan listrik PLN, struk BBM armada, dan manifes tonase pengiriman melalui portal pemasok:
+${tautanPortal}
+
+Pemasok tanpa data teraudit tidak memperoleh bobot skor hijau pada tender periode berikutnya.
 
 Hormat kami,
 ESG & Strategic Procurement`,
