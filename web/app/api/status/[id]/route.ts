@@ -15,7 +15,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   // n8n menerima kiriman tetapi tidak mengirim hasil: ambil alih dengan jalur cadangan (klaim atomik).
   if (s.status === "processing") {
     const klaim = await sql`update submissions set jalur = 'fallback'
-      where id = ${id} and status = 'processing' and jalur is null and created_at < now() - interval '45 seconds' returning id`;
+      where id = ${id} and status = 'processing' and (jalur is null or jalur = 'n8n') and created_at < now() - interval '45 seconds' returning id`;
     if (klaim.length) {
       await catat(id, "n8n tidak mengirim hasil", "Diambil alih jalur cadangan di server aplikasi");
       after(() => jalurCadangan(id));
