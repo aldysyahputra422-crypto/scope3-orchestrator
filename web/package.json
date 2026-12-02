@@ -11,7 +11,8 @@
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "demo:docs": "tsx scripts/make-demo-docs.ts",
-    "n8n:build": "tsx scripts/build-n8n.ts"
+    "n8n:build": "tsx scripts/build-n8n.ts",
+    "demo:record": "tsx --env-file=.env.local scripts/record-demo.ts"
   },
   "dependencies": {
     "next": "15.5.29",
