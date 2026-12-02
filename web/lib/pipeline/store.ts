@@ -22,10 +22,10 @@ export async function klaimN8n(submissionId: string): Promise<boolean> {
   return r.length > 0;
 }
 
-export async function riwayatIntensitas(vendorId: string, kecualiId: string): Promise<number[]> {
+export async function riwayatIntensitas(vendorId: string, sebelumPeriode: string): Promise<number[]> {
   const r = await db()<{ intensitas: string }[]>`
     select a.intensitas from submissions s join audit_results a on a.submission_id = s.id
-    where s.vendor_id = ${vendorId} and s.status = 'graded' and s.id <> ${kecualiId}
+    where s.vendor_id = ${vendorId} and s.status = 'graded' and s.periode < ${sebelumPeriode}
     order by s.periode desc limit 6`;
   return r.map((x) => Number(x.intensitas));
 }

@@ -49,7 +49,7 @@ export async function payloadN8n(submissionId: string) {
     vendor: { nama: vendor.nama, kode: vendor.kode, kategori: vendor.kategori, wilayahGrid: vendor.wilayah_grid, email: vendor.email, kota: vendor.kota, token: vendor.token },
     periode: sub.periode,
     tonaseProduksi: Number(sub.tonase_produksi),
-    riwayatIntensitas: await riwayatIntensitas(vendor.id, submissionId),
+    riwayatIntensitas: await riwayatIntensitas(vendor.id, sub.periode),
     dokumen: docs.map((d) => ({ jenis: d.jenis, mime: d.mime, url: `${base}/api/internal/documents/${d.id}` })),
   };
 }
@@ -76,7 +76,7 @@ export async function jalurCadangan(submissionId: string) {
       periode: sub.periode,
       tonaseProduksi: Number(sub.tonase_produksi),
       ekstraksi,
-      riwayatIntensitas: await riwayatIntensitas(vendor.id, submissionId),
+      riwayatIntensitas: await riwayatIntensitas(vendor.id, sub.periode),
     });
     await catat(submissionId, "Carbon engine selesai", hasil.status === "flagged" ? `${hasil.anomali.length} anomali` : `Grade ${hasil.grade}`);
     await simpanHasil(submissionId, "fallback", hasil, ekstraksi, benchmark);
