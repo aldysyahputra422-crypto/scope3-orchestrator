@@ -8,8 +8,10 @@ import FormKiriman from "./FormKiriman";
 
 export const dynamic = "force-dynamic";
 
-export default async function Portal({ params }: { params: Promise<{ token: string }> }) {
+export default async function Portal({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ periode?: string }> }) {
   const { token } = await params;
+  const diminta = (await searchParams).periode;
+  const periodeAwal = diminta && /^\d{4}-(0[1-9]|1[0-2])$/.test(diminta) ? diminta : PERIODE_DEMO;
   const vendor = await vendorByToken(token);
   if (!vendor) notFound();
   const riwayat = await db()<{ id: string; periode: string; status: string; grade: string | null; intensitas: string | null; created_at: Date }[]>`
@@ -25,7 +27,7 @@ export default async function Portal({ params }: { params: Promise<{ token: stri
       </Judul>
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <FormKiriman token={token} periodeAwal={PERIODE_DEMO} tonaseAwal={contoh?.tonaseProduksi ?? null} />
+          <FormKiriman token={token} periodeAwal={periodeAwal} tonaseAwal={contoh?.tonaseProduksi ?? null} />
         </div>
         <div className="space-y-5">
           {contoh && (

@@ -18,6 +18,6 @@ export async function GET(req: Request) {
     order by v.kode`;
   return Response.json({
     periode,
-    pemasok: baris.map((v) => ({ kode: v.kode, nama: v.nama, email: v.email, tautanPortal: `${appUrl()}/portal/${v.token}` })),
+    pemasok: baris.map((v) => ({ kode: v.kode, nama: v.nama, email: v.email, tautanPortal: `${appUrl()}/portal/${v.token}?periode=${periode}` })),
   });
 }
