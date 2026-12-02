@@ -14,6 +14,8 @@ services:
     image: n8nio/n8n:latest
     ports: ["5678:5678"]
     extra_hosts: ["host.docker.internal:host-gateway"]
+    # Kunci API dan rahasia callback dibaca dari berkas yang sama dengan aplikasi.
+    env_file: [web/.env.local]
     environment:
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       N8N_DIAGNOSTICS_ENABLED: "false"
@@ -21,10 +23,6 @@ services:
       N8N_SECURE_COOKIE: "false"
       GENERIC_TIMEZONE: Asia/Jakarta
       NODE_FUNCTION_ALLOW_BUILTIN: crypto
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
-      EMBER_API_KEY: ${EMBER_API_KEY:-}
-      N8N_CALLBACK_SECRET: ${N8N_CALLBACK_SECRET:-dev-secret}
     volumes: ["n8ndata:/home/node/.n8n", "./n8n:/workflows"]
 volumes:
   dbdata:
