@@ -99,7 +99,8 @@ function alur(id: string, name: string, settings: object = {}) {
 const masuk = $input.first().json;
 const b = masuk.body;
 // Hanya portal yang boleh memicu workflow: tanpa ini, URL dokumen milik pihak lain akan menerima rahasia callback.
-if (!$env.N8N_CALLBACK_SECRET || masuk.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) throw new Error('Kiriman tanpa rahasia portal ditolak');
+// Berhenti senyap (tanpa galat) agar permintaan tak dikenal tidak memicu penangan galat dan email ke manajer.
+if (!$env.N8N_CALLBACK_SECRET || masuk.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) return [];
 const alasan = [];
 const jenis = (b.dokumen || []).map((d) => d.jenis);
 for (const j of ['pln', 'bbm', 'manifes']) if (!jenis.includes(j)) alasan.push('dokumen ' + j + ' tidak ada');
@@ -340,7 +341,7 @@ return [{ json: { appUrl: m.appUrl, body: { submissionId: m.submissionId, hasil:
   const JADWAL = node("Setiap Hari Kerja 09.00", "scheduleTrigger", 1.2, 0, 220, { rule: { interval: [{ field: "cronExpression", expression: "0 9 * * 1-5" }] } });
   const PICU = node("Picu dari Portal", "webhook", 2, 0, 420, { httpMethod: "POST", path: "scope3-reminders", responseMode: "onReceived", options: {} }, { webhookId: "scope3-reminders" });
   const SAH = code("Periksa Rahasia Portal", 220, 420, `
-if (!$env.N8N_CALLBACK_SECRET || $input.first().json.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) throw new Error('Pemicu tanpa rahasia portal ditolak');
+if (!$env.N8N_CALLBACK_SECRET || $input.first().json.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) return [];
 return [{ json: {} }];`);
   const AMBIL = node("Ambil Pemasok Belum Kirim", "httpRequest", 4.2, 460, 320, {
     url: `${APP}/api/internal/reminders`, sendHeaders: true, headerParameters: { parameters: [RAHASIA] }, options: { timeout: 20000 },

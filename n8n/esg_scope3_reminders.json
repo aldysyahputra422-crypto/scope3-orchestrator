@@ -66,7 +66,7 @@
         420
       ],
       "parameters": {
-        "jsCode": "if (!$env.N8N_CALLBACK_SECRET || $input.first().json.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) throw new Error('Pemicu tanpa rahasia portal ditolak');\nreturn [{ json: {} }];\n"
+        "jsCode": "if (!$env.N8N_CALLBACK_SECRET || $input.first().json.headers['x-callback-secret'] !== $env.N8N_CALLBACK_SECRET) return [];\nreturn [{ json: {} }];\n"
       }
     },
     {
